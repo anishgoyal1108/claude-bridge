@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>claude-bridge console</title>
+<style>
+  :root { color-scheme: dark; --bg:#16161a; --fg:#e6e6e6; --dim:#8a8a94; --acc:#d97757; --line:#2a2a31; }
+  body { background:var(--bg); color:var(--fg); font:14px/1.55 ui-sans-serif,system-ui,sans-serif; margin:0; padding:1.5rem; }
+  h1 { font-size:15px; font-weight:600; margin:0 0 1rem; color:var(--acc); }
+  #log { border:1px solid var(--line); border-radius:8px; padding:1rem; min-height:45vh; max-height:60vh;
+         overflow:auto; white-space:pre-wrap; word-break:break-word; font:13px/1.6 ui-monospace,monospace; }
+  .tool { color:var(--dim); font-style:italic; } .err { color:#e5534b; } .me { color:var(--acc); }
+  .meta { color:var(--dim); font-size:12px; }
+  textarea { width:100%; box-sizing:border-box; background:#1d1d22; color:var(--fg); border:1px solid var(--line);
+             border-radius:8px; padding:.7rem; font:13px/1.5 ui-monospace,monospace; resize:vertical; margin-top:.8rem; }
+  button { background:var(--acc); color:#16161a; border:0; border-radius:6px; padding:.5rem 1rem; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--dim); border:1px solid var(--line); }
+  #thumbs img { height:52px; border-radius:5px; border:1px solid var(--line); margin:.4rem .4rem 0 0; vertical-align:top; }
+  .row { display:flex; gap:.6rem; align-items:center; margin-top:.6rem; flex-wrap:wrap; }
+</style>
+
+<h1>claude-bridge</h1>
+<div id="log"></div>
+<div id="thumbs"></div>
+<textarea id="q" rows="3" placeholder="Ask something. Paste an image (Ctrl+V) to attach it. Ctrl+Enter sends."></textarea>
+<div class="row">
+  <button onclick="send()">Send</button>
+  <button class="ghost" onclick="grabClip()">Attach clipboard image</button>
+  <button class="ghost" onclick="sid=null;log.innerHTML='';thumbs.innerHTML='';imgs=[];note('new session')">Reset</button>
+  <span class="meta" id="stat"></span>
+</div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const log = document.getElementById('log'), thumbs = document.getElementById('thumbs'),
+      q = document.getElementById('q'), stat = document.getElementById('stat');
+let sid = null, imgs = [], busy = false;
+
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const put = (html, cls='') => { const d = document.createElement('div'); if (cls) d.className = cls;
+  d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
+const note = t => put(esc(t), 'meta');
+
+q.addEventListener('paste', e => {
+  for (const it of e.clipboardData.items) {
+    if (it.type.startsWith('image/')) {
+      const r = new FileReader();
+      r.onload = () => { imgs.push(r.result); const i = new Image(); i.src = r.result; thumbs.appendChild(i); };
+      r.readAsDataURL(it.getAsFile());
+      e.preventDefault();
+    }
+  }
+});
+q.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
+
+async function grabClip() {
+  const r = await fetch('/clipboard?kind=image', { headers: { Authorization: 'Bearer ' + TOKEN } });
+  const j = await r.json();
+  if (!j.image) return note('no image on the clipboard');
+  imgs.push(j.image); const i = new Image(); i.src = j.image; thumbs.appendChild(i);
+}
+
+async function send() {
+  if (busy) return;
+  const prompt = q.value.trim();
+  if (!prompt) return;
+  busy = true; stat.textContent = 'thinking…';
+  put('&gt; ' + esc(prompt), 'me');
+  q.value = ''; thumbs.innerHTML = '';
+
+  const res = await fetch('/query/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN },
+    body: JSON.stringify({ prompt, images: imgs, session_id: sid })
+  });
+  imgs = [];
+
+  // Minimal SSE reader — the response body is a stream of `event:`/`data:` pairs.
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = '', out = null;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const chunks = buf.split('\n\n'); buf = chunks.pop();
+    for (const c of chunks) {
+      const ev = (c.match(/^event: (.*)$/m) || [])[1];
+      const data = JSON.parse((c.match(/^data: (.*)$/m) || [, '{}'])[1]);
+      if (ev === 'session') sid = data.session_id;
+      else if (ev === 'delta') { out = out || put(''); out.textContent += data.text; log.scrollTop = log.scrollHeight; }
+      else if (ev === 'tool') put('· ' + esc(data.name), 'tool');
+      else if (ev === 'error') put('! ' + esc(data.detail), 'err');
+      else if (ev === 'result') {
+        if (!out && data.result) put(esc(data.result));
+        stat.textContent = `${(data.duration_ms/1000).toFixed(1)}s · $${(data.cost_usd||0).toFixed(4)} · session $${(data.session_cost_usd||0).toFixed(4)}`;
+      }
+    }
+  }
+  busy = false;
+}
+note('ready — paste an image and ask about it');
+</script>

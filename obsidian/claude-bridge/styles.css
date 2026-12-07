@@ -1,0 +1,114 @@
+.claude-canvas-modal { width: min(640px, 92vw); }
+
+.claude-canvas-modal h3 { margin: 0 0 .8rem; }
+
+.claude-canvas-modal .cc-scopes { display: flex; gap: .4rem; margin-bottom: .6rem; }
+.claude-canvas-modal .cc-scopes button {
+  flex: 1; padding: .3rem .5rem; font-size: .8rem; cursor: pointer;
+  background: var(--background-modifier-hover); border: 1px solid transparent;
+  color: var(--text-muted); border-radius: 5px;
+}
+.claude-canvas-modal .cc-scopes button.cc-on {
+  border-color: var(--text-accent); color: var(--text-accent); font-weight: 600;
+}
+
+.claude-canvas-modal .cc-preview {
+  display: flex; justify-content: center; align-items: center;
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+  border-radius: 6px; padding: .4rem; min-height: 90px; max-height: 220px; overflow: hidden;
+}
+.claude-canvas-modal .cc-preview img { max-width: 100%; max-height: 200px; object-fit: contain; }
+.claude-canvas-modal .cc-meta {
+  font-size: .72rem; color: var(--text-faint); text-align: right; margin: .25rem 0 .6rem;
+}
+
+.claude-canvas-modal .cc-input {
+  width: 100%; box-sizing: border-box; resize: vertical;
+  font-family: var(--font-interface); font-size: .85rem;
+}
+
+.claude-canvas-modal .cc-actions { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; }
+.claude-canvas-modal .cc-status { font-size: .72rem; color: var(--text-faint); }
+
+.claude-canvas-modal .cc-out {
+  margin-top: .8rem; max-height: 260px; overflow-y: auto; line-height: 1.55;
+  white-space: pre-wrap; word-break: break-word; font-size: .88rem;
+}
+.claude-canvas-modal .cc-out:empty { display: none; }
+
+.claude-canvas-modal .cc-foot { display: flex; gap: .4rem; margin-top: .8rem; flex-wrap: wrap; }
+.claude-canvas-modal .cc-foot button { font-size: .78rem; padding: .25rem .6rem; cursor: pointer; }
+
+/* ---- mobile ergonomics (Ask modal) ---- */
+.claude-canvas-modal.cc-mobile { width: 96vw; }
+.claude-canvas-modal.cc-mobile button { min-height: 44px; font-size: 1rem; }
+.claude-canvas-modal.cc-mobile .cc-input { font-size: 1rem; }
+
+/* ---- live check panel (sidepanel tab or modal) ---- */
+.cc-live { display: flex; flex-direction: column; gap: .5rem; padding: .4rem .2rem; font-size: .88rem; }
+.cc-live-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.cc-live-head button { cursor: pointer; }
+.cc-pill {
+  flex: 1; min-width: 6rem; padding: .2rem .55rem; border-radius: 999px; font-size: .78rem;
+  background: var(--background-modifier-hover); color: var(--text-muted); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.cc-pill.cc-busy { color: var(--text-accent); }
+.cc-pill.cc-ok { background: rgba(64, 192, 87, .18); color: var(--color-green, #2f9e44); }
+.cc-pill.cc-bad { background: rgba(224, 49, 49, .15); color: var(--color-red, #e03131); }
+.cc-live-more { display: flex; gap: .35rem; flex-wrap: wrap; }
+.cc-live-more button { font-size: .74rem; padding: .2rem .5rem; cursor: pointer; }
+.cc-live-err {
+  white-space: pre-wrap; word-break: break-word; font-size: .8rem; line-height: 1.4;
+  color: var(--color-red, #e03131); background: rgba(224, 49, 49, .08);
+  border-left: 3px solid var(--color-red, #e03131); border-radius: 4px; padding: .4rem .6rem;
+}
+.cc-live-cards { display: flex; flex-direction: column; gap: .5rem; }
+.cc-card {
+  border-left: 4px solid var(--color-red, #e03131); border-radius: 6px;
+  background: var(--background-secondary); padding: .5rem .65rem; line-height: 1.45;
+}
+.cc-card.cc-suspect { border-left-color: var(--color-orange, #e8590c); }
+.cc-card.cc-fixed { border-left-color: var(--color-green, #2f9e44); opacity: .65; }
+.cc-card.cc-fixed .cc-q { text-decoration: line-through; }
+.cc-q { font-weight: 650; margin-bottom: .25rem; }
+.cc-what { color: var(--text-normal); }
+.cc-quote {
+  margin-top: .3rem; font-family: var(--font-monospace); font-size: .78rem; color: var(--text-muted);
+  white-space: pre-wrap; word-break: break-word;
+}
+.cc-card-actions { display: flex; gap: .4rem; margin-top: .45rem; align-items: center; }
+.cc-card-actions button { font-size: .76rem; padding: .2rem .55rem; cursor: pointer; }
+.cc-tag { font-size: .72rem; color: var(--color-green, #2f9e44); font-weight: 600; }
+.cc-empty { color: var(--text-faint); font-size: .82rem; padding: .3rem 0; }
+.cc-live-foot { font-size: .72rem; color: var(--text-faint); }
+
+/* ---- good question panel: same shell as live check, but never red ---- */
+.cc-card.cc-gq { border-left-color: var(--text-accent); }
+.cc-about { color: var(--text-muted); font-size: .82rem; }
+.cc-card.cc-gq .cc-card-actions { flex-wrap: wrap; }
+.cc-kind {
+  font-size: .7rem; font-weight: 600; letter-spacing: .02em; color: var(--text-accent);
+  background: var(--background-modifier-hover); border-radius: 999px; padding: .1rem .5rem; margin-right: auto;
+}
+.cc-earlier { display: flex; flex-direction: column; gap: .3rem; }
+.cc-earlier:empty { display: none; }
+.cc-earlier-head { font-size: .72rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: .05em; }
+.cc-earlier-row { display: flex; align-items: flex-start; gap: .4rem; }
+.cc-earlier-q { flex: 1; font-size: .82rem; color: var(--text-muted); line-height: 1.4; user-select: text; -webkit-user-select: text; }
+.cc-earlier-row .cc-x { flex: none; padding: 0 .5rem; font-size: 1rem; line-height: 1.4; cursor: pointer; }
+.cc-live.cc-mobile .cc-earlier-row .cc-x { min-width: 44px; }
+.cc-gq-panel .cc-q { user-select: text; -webkit-user-select: text; }
+
+.cc-live.cc-mobile button, .is-mobile .cc-live button { min-height: 44px; font-size: .95rem; }
+.cc-live.cc-mobile { font-size: 1rem; }
+.cc-live.cc-mobile .cc-q { font-size: 1.02rem; }
+
+/* ---- settings: debug log ---- */
+.cc-log {
+  max-height: 240px; overflow: auto; font-size: .72rem; line-height: 1.35; user-select: text;
+  -webkit-user-select: text; white-space: pre-wrap; word-break: break-word;
+  background: var(--background-secondary); border-radius: 6px; padding: .5rem;
+}
+.cc-log-actions { display: flex; gap: .4rem; margin: .4rem 0 1rem; }
+.cc-log-actions button { font-size: .76rem; cursor: pointer; }

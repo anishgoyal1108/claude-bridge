@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+# Fake `claude -p` for bridge tests: echoes each user turn, keeps a log like Claude Code does.
+import json, os, re, sys
+a = sys.argv[1:]
+def opt(n): return a[a.index(n) + 1] if n in a else None
+sid = opt("--session-id") or opt("--resume") or "oneshot-" + os.urandom(4).hex()
+where = os.environ.get("FAKE_WHERE", "local")
+home = os.environ["FAKE_HOME_REMOTE"] if where == "remote" else os.environ["HOME"]
+cwd = os.environ.get("FAKE_CWD") or os.getcwd()
+proj = os.path.join(home, ".claude/projects", re.sub(r"[^a-zA-Z0-9]", "-", cwd)); log = os.path.join(proj, sid + ".jsonl")
+keep = "--no-session-persistence" not in a
+with open(os.environ["FAKE_CALLS"], "a") as f: f.write(json.dumps({"where": where, "cwd": cwd, "argv": a}) + "\n")
+if "--resume" in a and where == "local" and not os.path.exists(log):
+    sys.stderr.write(f"No conversation found with session ID: {sid}\n"); sys.exit(1)
+mode = os.environ.get("FAKE_MODE", "")
+for line in sys.stdin:
+    line = line.strip()
+    if not line: continue
+    m = json.loads(line)
+    text = " ".join(b.get("text", "") for b in m["message"]["content"] if b.get("type") == "text")
+    print(json.dumps({"type": "system", "subtype": "init", "session_id": sid}), flush=True)
+    if mode == "die-midturn": os._exit(255)
+    if keep:
+        os.makedirs(proj, exist_ok=True)
+        with open(log, "a") as f:
+            f.write(json.dumps({"type": "user", "cwd": cwd, "sessionId": sid, "uuid": os.urandom(8).hex(), "message": {"role": "user", "content": [{"type": "text", "text": text}]}}, separators=(",", ":")) + "\n")
+            f.write(json.dumps({"type": "assistant", "cwd": cwd, "sessionId": sid, "uuid": os.urandom(8).hex(), "message": {"role": "assistant", "content": [{"type": "text", "text": "ok"}]}}, separators=(",", ":")) + "\n")
+    print(json.dumps({"type": "result", "result": f"{where}|{cwd}|{text}", "session_id": sid, "total_cost_usd": 0, "is_error": False}), flush=True)

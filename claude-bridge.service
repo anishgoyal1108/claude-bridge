@@ -1,0 +1,25 @@
+[Unit]
+Description=claude-bridge — local HTTP front end for claude -p
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=%h/claude-bridge/.venv/bin/python %h/claude-bridge/server.py
+WorkingDirectory=%h/claude-bridge
+Restart=on-failure
+RestartSec=3
+
+# Set the working folder to the vault or project you want to use.
+Environment="CLAUDE_BRIDGE_CWD=%h/Documents/Vault"
+Environment=CLAUDE_BRIDGE_HOST=127.0.0.1
+Environment=CLAUDE_BRIDGE_PORT=8765
+# 1 = log method/path/status/origin per request; the only view into what an iPad WebView sends.
+Environment=CLAUDE_BRIDGE_LOG_ORIGINS=1
+
+# wl-copy / wl-paste need the compositor socket. systemctl --user import-environment
+# (see README) is what actually populates these for the user manager.
+Environment=XDG_RUNTIME_DIR=/run/user/%U
+
+[Install]
+WantedBy=graphical-session.target

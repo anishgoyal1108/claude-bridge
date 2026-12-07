@@ -1,0 +1,18 @@
+{
+  "hosts": {
+    "example": {
+      "ssh": "example-server",
+      "command": "bridge-claude"
+    }
+  },
+  "routes": [
+    {
+      "local": "~/Documents/Example Vault",
+      "host": "example",
+      "remote": "/srv/example-vault",
+      "workspaces": [
+        "Example Vault"
+      ]
+    }
+  ]
+}

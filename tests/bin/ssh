@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+# Fake ssh to the Clay server: state file says up / down / down-fast / die-midturn.
+import json, os, subprocess, sys, time
+state = open(os.environ["FAKE_SSH_STATE"]).read().strip()
+with open(os.environ["FAKE_CALLS"], "a") as f: f.write(json.dumps({"where": "ssh", "state": state}) + "\n")
+if state == "down-fast":
+    sys.stderr.write("ssh: Could not resolve hostname\n"); sys.exit(255)
+if state == "down":
+    time.sleep(0.3); sys.stderr.write("ssh: connect to host example-server port 22: Connection timed out\n"); sys.exit(255)
+buf = b""
+while not buf.endswith(b"\n"):  # byte by byte: the rest of stdin belongs to the child
+    ch = os.read(0, 1)
+    if not ch: break
+    buf += ch
+req = json.loads(buf)
+if req.get("op") != "run":
+    print(json.dumps({"ok": True, "session": None})); sys.exit(0)
+env = {**os.environ, "FAKE_WHERE": "remote", "FAKE_CWD": req["cwd"], "FAKE_MODE": "die-midturn" if state == "die-midturn" else ""}
+sys.exit(subprocess.call([os.path.join(os.path.dirname(__file__), "claude"), *req["argv"]], env=env))

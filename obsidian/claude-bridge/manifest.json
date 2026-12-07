@@ -1,0 +1,9 @@
+{
+  "id": "claude-bridge",
+  "name": "Claude Canvas",
+  "version": "0.4.0",
+  "minAppVersion": "1.8.7",
+  "description": "Ask Claude Code about an Excalidraw drawing, live-check the maths on screen for egregious errors, and get two good questions to ask about it. Works on desktop and iPad against the claude-bridge server.",
+  "author": "https://github.com/anishgoyal1108",
+  "isDesktopOnly": false
+}
